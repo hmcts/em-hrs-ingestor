@@ -28,6 +28,11 @@ public final class FilenameParser {
     private static final String MINIMAL_FORMAT_REGEX
         = "^(.*?)_([0-9-.]*)-([A-Z]{3})_(\\d+)$";
 
+    private static final String CFT_NEW_FORMAT_REGEX
+        = "^([A-Z]{3}\\d)-(\\d{3,4})-([A-Z0-9][A-Z0-9-]*)--"
+        + "(\\d{4}-\\d{2}-\\d{2}T\\d{2}\\.\\d{2}\\.\\d{2}Z)--"
+        + "(\\d{4}-\\d{2}-\\d{2}T\\d{2}\\.\\d{2}\\.\\d{2}Z)$";
+
     private FilenameParser() {
     }
 
@@ -62,13 +67,16 @@ public final class FilenameParser {
             MINIMAL_FORMAT_REGEX,
             Pattern.CASE_INSENSITIVE
         ).matcher(fileName);
+        Matcher cftNewFormatMatcher
+            = Pattern.compile(CFT_NEW_FORMAT_REGEX, Pattern.CASE_INSENSITIVE).matcher(fileName);
 
         return processMatcher(
             civilAndFamilyMatcher,
             tribunalsMatcher,
             royalCourtsOfJusticeWithLocationMatcher,
             royalCourtsOfJusticeWithoutLocationMatcher,
-            caseRefAndTimeStampOnlyMatcher
+            caseRefAndTimeStampOnlyMatcher,
+            cftNewFormatMatcher
         );
     }
 
@@ -77,7 +85,8 @@ public final class FilenameParser {
         final Matcher tribunalsMatcher,
         final Matcher royalCourtsOfJusticeWithLocationMatcher,
         final Matcher royalCourtsOfJusticeWithoutLocationMatcher,
-        final Matcher caseRefAndTimeStampOnlyFormatMatcher
+        final Matcher caseRefAndTimeStampOnlyFormatMatcher,
+        final Matcher cftNewFormatMatcher
     ) throws FilenameParsingException {
 
         if (royalCourtsOfJusticeWithLocationMatcher.matches()) {
@@ -93,6 +102,9 @@ public final class FilenameParser {
         } else if (tribunalsMatcher.matches()) {
             log.debug("This is a Tribunals based match");
             return processNonLocationMatcher(tribunalsMatcher);
+        } else if (cftNewFormatMatcher.matches()) {
+            log.debug("This is a CFT new format match");
+            return processNewFormatMatcher(cftNewFormatMatcher);
         } else if (caseRefAndTimeStampOnlyFormatMatcher.matches()) {
             log.debug("Unable To match, looking for timepart and case ref");
             return processBadFormatMatcher(caseRefAndTimeStampOnlyFormatMatcher);
@@ -152,6 +164,31 @@ public final class FilenameParser {
                                   + "-" + matcher.group(4))
             .build();
 
+    }
+
+    private static ParsedFilenameDto processNewFormatMatcher(final Matcher matcher) {
+        return ParsedFilenameDto
+            .builder()
+            .serviceCode(matcher.group(1))
+            .locationCode(matcher.group(2))
+            .caseID(matcher.group(3))
+            .recordingDateTime(parseNewFormatDateTime(matcher.group(4)))
+            .endRecordingDateTime(parseNewFormatDateTime(matcher.group(5)))
+            .segment("0")
+            .uniqueIdentifier(matcher.group(1)
+                                  + "-" + matcher.group(2)
+                                  + "-" + matcher.group(3)
+                                  + "--" + matcher.group(4).substring(0, 10))
+            .build();
+    }
+
+    public static LocalDateTime parseNewFormatDateTime(final String rawDateTime) {
+        log.debug("New format date-time to parse: {}", rawDateTime);
+        DateTimeFormatter formatter =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH.mm.ss'Z'").withZone(ZoneId.of("UTC"));
+        LocalDateTime dateTimeObject = LocalDateTime.parse(rawDateTime, formatter);
+        log.debug("Parsed new format date-time: {}", dateTimeObject);
+        return dateTimeObject;
     }
 
     public static LocalDateTime processRawDatePart(final String rawDatePart, final String timeZone) {
