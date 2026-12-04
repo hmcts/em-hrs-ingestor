@@ -132,6 +132,7 @@ class MetadataResolverImplTest {
                     "loc-id-123",
                     "case-id-123",
                     LocalDateTime.now(),
+                    null,
                     "nonNumeric",
                     "uniqueIdentifier",
                     "room-ref-1",

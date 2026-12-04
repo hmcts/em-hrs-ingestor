@@ -1,5 +1,6 @@
 package uk.gov.hmcts.reform.em.hrs.ingestor.parse;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -11,6 +12,7 @@ import uk.gov.hmcts.reform.em.hrs.ingestor.exception.FilenameParsingException;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class FilenameParserTest {
 
@@ -308,6 +310,96 @@ class FilenameParserTest {
 
     }
 
+
+    @ParameterizedTest(name = "Positive tests for HRS standard format : {0} --> {1}")
+    @CsvSource(value = {
+        "Video file standard duration,AAA1-278-000036--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z",
+        "Audio file standard duration,AAA1-278-000036--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z",
+        "Lowercase service code,aaa1-278-000036--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z",
+        "Hyphenated case id,AAA1-278-000036-ABC--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z"},
+        nullValues = "NIL")
+    void test_positive_hrs_standard_format(final String inputKey, final String inputValue) throws Exception {
+        ParsedFilenameDto parsedFilenameDto = FilenameParser.parseFileName(inputValue);
+        switch (inputKey) {
+            case "Video file standard duration":
+            case "Audio file standard duration":
+                verifyNewFormatValues(parsedFilenameDto, "AAA1", "278", "000036",
+                    "AAA1-278-000036--2027-04-16",
+                    2027, 4, 16, 10, 2, 16,
+                    2027, 4, 16, 10, 32, 16);
+                break;
+            case "Lowercase service code":
+                verifyNewFormatValues(parsedFilenameDto, "aaa1", "278", "000036",
+                    "aaa1-278-000036--2027-04-16",
+                    2027, 4, 16, 10, 2, 16,
+                    2027, 4, 16, 10, 32, 16);
+                break;
+            case "Hyphenated case id":
+                verifyNewFormatValues(parsedFilenameDto, "AAA1", "278", "000036-ABC",
+                    "AAA1-278-000036-ABC--2027-04-16",
+                    2027, 4, 16, 10, 2, 16,
+                    2027, 4, 16, 10, 32, 16);
+                break;
+            default:
+                throw new IllegalArgumentException("Invalid key request for the Tests ");
+        }
+    }
+
+    @Test
+    void test_hrs_standard_format_split_files_share_same_recording_reference() throws Exception {
+        String part1 = "AAA1-278-000036--2027-04-16T10.02.16Z--2027-04-16T15.32.16Z";
+        String part2 = "AAA1-278-000036--2027-04-16T15.32.16Z--2027-04-16T16.32.16Z";
+
+        ParsedFilenameDto parsed1 = FilenameParser.parseFileName(part1);
+        ParsedFilenameDto parsed2 = FilenameParser.parseFileName(part2);
+
+        assertEquals(parsed1.getUniqueIdentifier(), parsed2.getUniqueIdentifier(),
+            "Split files from the same session must "
+                + "share the same recordingRef so they are added to the same CCD case");
+
+        assertNotEquals(
+            parsed1.getRecordingDateTime(), parsed2.getRecordingDateTime(),
+            "Start times must differ - these are genuinely different files");
+
+        assertNotEquals(
+            parsed1.getEndRecordingDateTime(), parsed2.getEndRecordingDateTime(),
+            "End times must differ - these are genuinely different files");
+
+        assertEquals(parsed1.getEndRecordingDateTime(), parsed2.getRecordingDateTime(),
+            "End of part 1 must equal start of part 2 - they are consecutive splits");
+    }
+
+    private void verifyNewFormatValues(final ParsedFilenameDto parsedFilenameDto,
+                                       final String serviceCode,
+                                       final String locationCode,
+                                       final String caseReference,
+                                       final String recordingUniqueIdentifier,
+                                       final int startYear, final int startMonth, final int startDay,
+                                       final int startHour, final int startMinute, final int startSecond,
+                                       final int endYear, final int endMonth, final int endDay,
+                                       final int endHour, final int endMinute, final int endSecond) {
+        assertEquals(serviceCode, parsedFilenameDto.getServiceCode());
+        assertEquals(locationCode, parsedFilenameDto.getLocationCode());
+        assertEquals(caseReference, parsedFilenameDto.getCaseID());
+        assertEquals(recordingUniqueIdentifier, parsedFilenameDto.getUniqueIdentifier());
+        assertEquals("0", parsedFilenameDto.getSegment());
+
+        LocalDateTime start = parsedFilenameDto.getRecordingDateTime();
+        assertEquals(startYear, start.getYear());
+        assertEquals(startMonth, start.getMonth().getValue());
+        assertEquals(startDay, start.getDayOfMonth());
+        assertEquals(startHour, start.getHour());
+        assertEquals(startMinute, start.getMinute());
+        assertEquals(startSecond, start.getSecond());
+
+        LocalDateTime end = parsedFilenameDto.getEndRecordingDateTime();
+        assertEquals(endYear, end.getYear());
+        assertEquals(endMonth, end.getMonth().getValue());
+        assertEquals(endDay, end.getDayOfMonth());
+        assertEquals(endHour, end.getHour());
+        assertEquals(endMinute, end.getMinute());
+        assertEquals(endSecond, end.getSecond());
+    }
 
     private void verifyValuesOfMappedResponse(final ParsedFilenameDto parsedFilenameDto,
                                               final String serviceCode,
