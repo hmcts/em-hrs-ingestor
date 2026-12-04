@@ -89,7 +89,10 @@ public final class FilenameParser {
         final Matcher hrsStandardFormatMatcher
     ) throws FilenameParsingException {
 
-        if (royalCourtsOfJusticeWithLocationMatcher.matches()) {
+        if (hrsStandardFormatMatcher.matches()) {
+            log.debug("This is an HRS standard format match");
+            return processHrsStandardFormatMatcher(hrsStandardFormatMatcher);
+        } else if (royalCourtsOfJusticeWithLocationMatcher.matches()) {
             log.debug("This is a Royal Courts of Justice Locations based match");
             return processLocationMatcher(
                 royalCourtsOfJusticeWithLocationMatcher);
@@ -102,9 +105,6 @@ public final class FilenameParser {
         } else if (tribunalsMatcher.matches()) {
             log.debug("This is a Tribunals based match");
             return processNonLocationMatcher(tribunalsMatcher);
-        } else if (hrsStandardFormatMatcher.matches()) {
-            log.debug("This is an HRS standard format match");
-            return processHrsStandardFormatMatcher(hrsStandardFormatMatcher);
         } else if (caseRefAndTimeStampOnlyFormatMatcher.matches()) {
             log.debug("Unable To match, looking for timepart and case ref");
             return processBadFormatMatcher(caseRefAndTimeStampOnlyFormatMatcher);
