@@ -30,8 +30,8 @@ public final class FilenameParser {
 
     private static final String HRS_STANDARD_FORMAT_REGEX
         = "^([A-Z]{3}\\d)-(\\d{3,4})-([A-Z0-9][A-Z0-9-]*)--"
-        + "(\\d{4}-\\d{2}-\\d{2}T\\d{2}\\.\\d{2}\\.\\d{2}Z)--"
-        + "(\\d{4}-\\d{2}-\\d{2}T\\d{2}\\.\\d{2}\\.\\d{2}Z)$";
+        + "(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z)--"
+        + "(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z)$";
 
     private FilenameParser() {
     }
@@ -185,7 +185,7 @@ public final class FilenameParser {
     public static LocalDateTime parseHrsStandardFormatDateTime(final String rawDateTime) {
         log.debug("HRS standard format date-time to parse: {}", rawDateTime);
         DateTimeFormatter formatter =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH.mm.ss'Z'").withZone(ZoneId.of("UTC"));
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'").withZone(ZoneId.of("UTC"));
         LocalDateTime dateTimeObject = LocalDateTime.parse(rawDateTime, formatter);
         log.debug("Parsed new format date-time: {}", dateTimeObject);
         return dateTimeObject;

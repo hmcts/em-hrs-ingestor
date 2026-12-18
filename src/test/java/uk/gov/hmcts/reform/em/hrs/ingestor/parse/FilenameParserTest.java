@@ -313,10 +313,11 @@ class FilenameParserTest {
 
     @ParameterizedTest(name = "Positive tests for HRS standard format : {0} --> {1}")
     @CsvSource(value = {
-        "Video file standard duration,AAA1-278-000036--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z",
-        "Audio file standard duration,AAA1-278-000036--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z",
-        "Lowercase service code,aaa1-278-000036--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z",
-        "Hyphenated case id,AAA1-278-000036-ABC--2027-04-16T10.02.16Z--2027-04-16T10.32.16Z"},
+        "Video file standard duration,AAA1-278-000036--2027-04-16T10:02:16Z--2027-04-16T10:32:16Z",
+        "Audio file standard duration,AAA1-278-000036--2027-04-16T10:02:16Z--2027-04-16T10:32:16Z",
+        "Lowercase service code,aaa1-278-000036--2027-04-16T10:02:16Z--2027-04-16T10:32:16Z",
+        "Hyphenated case id,AAA1-278-000036-ABC--2027-04-16T10:02:16Z--2027-04-16T10:32:16Z",
+        "Short duration audio file,ABA1-010-AABB--2026-12-18T10:00:03Z--2026-12-18T10:00:41Z"},
         nullValues = "NIL")
     void test_positive_hrs_standard_format(final String inputKey, final String inputValue) throws Exception {
         ParsedFilenameDto parsedFilenameDto = FilenameParser.parseFileName(inputValue);
@@ -340,6 +341,12 @@ class FilenameParserTest {
                     2027, 4, 16, 10, 2, 16,
                     2027, 4, 16, 10, 32, 16);
                 break;
+            case "Short duration audio file":
+                verifyNewFormatValues(parsedFilenameDto, "ABA1", "010", "AABB",
+                    "ABA1-010-AABB--2026-12-18",
+                    2026, 12, 18, 10, 0, 3,
+                    2026, 12, 18, 10, 0, 41);
+                break;
             default:
                 throw new IllegalArgumentException("Invalid key request for the Tests ");
         }
@@ -347,8 +354,8 @@ class FilenameParserTest {
 
     @Test
     void test_hrs_standard_format_split_files_share_same_recording_reference() throws Exception {
-        String part1 = "AAA1-278-000036--2027-04-16T10.02.16Z--2027-04-16T15.32.16Z";
-        String part2 = "AAA1-278-000036--2027-04-16T15.32.16Z--2027-04-16T16.32.16Z";
+        String part1 = "AAA1-278-000036--2027-04-16T10:02:16Z--2027-04-16T15:32:16Z";
+        String part2 = "AAA1-278-000036--2027-04-16T15:32:16Z--2027-04-16T16:32:16Z";
 
         ParsedFilenameDto parsed1 = FilenameParser.parseFileName(part1);
         ParsedFilenameDto parsed2 = FilenameParser.parseFileName(part2);
