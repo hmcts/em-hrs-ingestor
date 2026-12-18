@@ -14,6 +14,7 @@ public class ParsedFilenameDto {
     private final String locationCode;
     private final String caseID;
     private final LocalDateTime recordingDateTime;
+    private final LocalDateTime endRecordingDateTime;
     private final String segment;
     private final String uniqueIdentifier;
     private final String roomRef;
